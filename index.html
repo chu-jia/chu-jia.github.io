@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Chu Jia</title>
+<title>Chu Jia 贾楚 | AI Product &amp; Computational Linguistics, Zurich</title>
 <meta name="description" content="Chu Jia, interactive portfolio. MSc student in Computational Linguistics at the University of Zurich, building AI products."><meta property="og:title" content="Chu Jia"><meta property="og:description" content="Interactive portfolio: AI products, research, internships and campus life."><meta property="og:type" content="website"><meta property="og:url" content="https://chu-jia.github.io/"><meta property="og:image" content="https://chu-jia.github.io/share.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
@@ -655,7 +655,7 @@ const known=s=>{if(!CJ.test(s))return s;const i=LG==='de'?1:0,d=DIC[s];if(!d&&!C
 const tl=s=>{if(LG==='zh')return s;const t=s.trim();if(!t||!CJ.test(t))return s;const k=known(t);if(k===null){(globalThis.MISS??=new Set()).add(t);return s}return s.replace(t,()=>k)};
 const trT=n=>{const d=n.data,o=SRC.get(n),src=o&&o[1]===d?o[0]:d;if(src===d&&!CJ.test(d))return;const x=tl(src);SRC.set(n,[src,x]);if(x!==d)n.data=x},trA=e=>{for(const a of['aria-label','alt']){const d=e.getAttribute(a);if(!d)continue;let m=SRA.get(e);if(!m)SRA.set(e,m={});const o=m[a],src=o&&o[1]===d?o[0]:d;if(src===d&&!CJ.test(d))continue;const x=tl(src);m[a]=[src,x];if(x!==d)e.setAttribute(a,x)}};
 const trN=n=>{if(n.nodeType===3)return trT(n);if(n.nodeType!==1||n.classList.contains('lg')||n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='svg')return;trA(n);for(let c=n.firstChild;c;c=c.nextSibling)trN(c)};
-const setLang=l=>{csay.classList.remove('on');LG=l;try{localStorage.setItem('chu-lang',l)}catch{}document.title=l==='zh'?'贾楚 Chu Jia':'Chu Jia';document.documentElement.lang=l==='zh'?'zh-CN':l;$$('.cw').forEach(e=>{e.innerHTML=cwIn(e.dataset.k)[0]});trN(document.body);$$('.lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));requestAnimationFrame(()=>refit())};
+const setLang=l=>{csay.classList.remove('on');LG=l;try{localStorage.setItem('chu-lang',l)}catch{}document.title='Chu Jia 贾楚 | AI Product & Computational Linguistics, Zurich';document.documentElement.lang=l==='zh'?'zh-CN':l;$$('.cw').forEach(e=>{e.innerHTML=cwIn(e.dataset.k)[0]});trN(document.body);$$('.lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));requestAnimationFrame(()=>refit())};
 $('.bub').innerHTML=cw('skill',4);$$('.lg button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));setLang(LG);
 new MutationObserver(L=>{for(const m of L){if(m.type==='characterData')trT(m.target);else if(m.type==='attributes')trA(m.target);else m.addedNodes.forEach(trN)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','alt']});
 
