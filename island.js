@@ -25,8 +25,8 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const sun=new T.DirectionalLight('#fff0dc',2.1);sun.position.set(-5.5,10,6.2);scene.add(sun);
 
  // ---------- materials. The alpha of each vertex colour holds how much sun reaches it.
- const HQ={uH:{value:new T.Vector3(99,99,0)}},bend=s=>{Object.assign(s.uniforms,HQ);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uH;').replace('#include <begin_vertex>',`#include <begin_vertex>
-{vec3 q0=(modelMatrix*vec4(transformed,1.)).xyz;float hm=smoothstep(2.3,1.75,distance(q0.xz,uH.xy))*uH.z;if(abs(hm)>.001){mat3 m3=mat3(modelMatrix);vec3 dl=vec3((q0.x-uH.x)*hm*.27,-max(q0.y,0.)*hm*.46,(q0.z-uH.y)*hm*.27);transformed+=(dl*m3)/dot(m3[0],m3[0]);}}`)},soft=m=>{m.onBeforeCompile=bend;return m};
+ const HQ={uH:{value:new T.Vector3(99,99,0)},uR:{value:1}},bend=s=>{Object.assign(s.uniforms,HQ);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uH;uniform float uR;').replace('#include <begin_vertex>',`#include <begin_vertex>
+{vec3 q0=(modelMatrix*vec4(transformed,1.)).xyz;float hm=smoothstep(2.3*uR,1.75*uR,distance(q0.xz,uH.xy))*uH.z;if(abs(hm)>.001){mat3 m3=mat3(modelMatrix);vec3 dl=vec3((q0.x-uH.x)*hm*.27,-max(q0.y,0.)*hm*.46,(q0.z-uH.y)*hm*.27);transformed+=(dl*m3)/dot(m3[0],m3[0]);}}`)},soft=m=>{m.onBeforeCompile=bend;return m};
  const lit=m=>{m.onBeforeCompile=s=>{bend(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    float sunV=vColor.a;reflectedLight.directDiffuse*=mix(.3,1.,sunV);reflectedLight.directSpecular*=sunV;`).replace('#include <opaque_fragment>',`float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=rim*vec3(1.,.72,.82)*.2;
    #include <opaque_fragment>`)};return m};
@@ -80,7 +80,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const C={x:0,z:2.35,y:0,yaw:0,v:0,ph:0,rk:0,tr:0,way:[],hop:null,act:null,wait:1.2,then:null,sq:0,call:-1,face:0};
  // where she may walk: a ring round the tea cup, the way to each door, and the front lawn through the gate
  const RC=.35,RR=2.12,ringP=a=>[Math.sin(a)*RR,RC+Math.cos(a)*RR],ang=(x,z)=>Math.atan2(x,z-RC),wrap=a=>((a+PI*3)%(PI*2))-PI;
- const doors=home.map((h,i)=>[h.x+fwd[i].x*1.98+side[i].x*.72,h.z+fwd[i].z*1.98+side[i].z*.72]);
+ const doors=home.map((h,i)=>[h.x+fwd[i].x*1.98+side[i].x*.72,h.z+fwd[i].z*1.98+side[i].z*.72]);doors[6]=[-1.62,5.95];const visit=(i,f)=>go(...doors[i],f,i===6); // the tent stands on the lawn, so she leaves by the front
  const lawn={pond:[-1.15,4.65],picnic:[1.55,5.55],gate:[0,5.6]};
  const inRing=()=>Math.hypot(C.x,C.z-RC)<2.75;
  const route=(tx,tz,front)=>{const w=[];if(!inRing()){if(C.front){w.push([0,4.1],[0,3.2])}else w.push(ringP(ang(C.x,C.z)))}const a0=w.length?ang(...w[w.length-1]):ang(C.x,C.z),a1=front?0:ang(tx,tz),d=wrap(a1-a0),n=Math.ceil(Math.abs(d)/.42);for(let i=1;i<=n;i++)w.push(ringP(a0+d*i/n));if(front)w.push([0,3.2],[0,4.1]);w.push([tx,tz]);C.front=!!front;return w};
@@ -90,7 +90,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const swat=()=>{const d=pick([-1,1]);bv.v=d*rnd(2.4,3.4);C.sq=.25};
  const chase=n=>{const a=bv.a,p=[Math.sin(a)*RR,RC+Math.cos(a)*RR];go(p[0],p[1],()=>{swat();if(n>1)C.after=[.75,()=>chase(n-1)];else act('cheer')})};
  const bounce=n=>{C.sq=.3;jump(rnd(1.1,1.7),.72,()=>{if(n>1&&C.call<0)bounce(n-1);else{const x=.45,z=3.4;C.hop={x0:C.x,z0:C.z,x1:x,z1:z,y0:C.y,y1:0,h:.7,d:.5,t:0};C.then=()=>{C.x=x;C.z=z;C.front=true;act(pick(['cheer','spin']))}}})};
- const PLAY=[()=>chase(3),()=>chase(4),()=>{const i=Math.floor(rnd(0,home.length));go(...doors[i],()=>{C.look=0;act(pick(['hello','cheer','spin']))})},()=>{const i=Math.floor(rnd(0,home.length));go(...doors[i],()=>act('dance',2))},
+ const PLAY=[()=>chase(3),()=>chase(4),()=>{const i=Math.floor(rnd(0,home.length));visit(i,()=>{C.look=0;act(pick(['hello','cheer','spin']))})},()=>{const i=Math.floor(rnd(0,home.length));visit(i,()=>act('dance',2))},
   ()=>go(.55,3.35,()=>{C.hop={x0:C.x,z0:C.z,x1:1.3,z1:3.95,y0:0,y1:.78,h:1,d:.55,t:0};C.then=()=>{C.x=1.3;C.z=3.95;bounce(4)}},1),
   ()=>go(...lawn.pond,()=>act(pick(['hello','spin'])),1),()=>go(...lawn.picnic,()=>act('cheer',2),1),
   ()=>{const a=ang(C.x,C.z);go(...ringP(a+PI*.98*pick([-1,1])),()=>act('dance',2))},()=>{const n=3;const f=k=>jump(rnd(.6,1.1),.5,()=>k>1?f(k-1):act('hello'));f(n)}];
@@ -125,7 +125,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  let W=1,H=1,wide=true,sel=-1,az=0,el=0,daz=0,del=0,idle=0,dirty=true;const P=new T.Vector3(),L=new T.Vector3(),P0=new T.Vector3(),L0=new T.Vector3();let sx=0,sy=0,sx0=0,sy0=0,tw=1,twd=1.5;
  const size=()=>{W=host.clientWidth||1;H=host.clientHeight||1;wide=W/H>1.05;gl.setPixelRatio(Math.min(devicePixelRatio||1,W<700?1.75:1.5,Math.max(.8,Math.sqrt(2.4e6/(W*H))))*q);gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true};
  const over=(p,l,sh)=>{const a=W/H,e=clamp((a>1.05?.47:.66)+del,.2,1.25),half=a>1.3?9.7:a>1.05?8.7:6.7,d=Math.max(half/Math.tan(15*PI/180)/a,a>1.05?25.5:24),t=daz+az;l.set(0,a>1.05?.25:-.4,.2);p.set(Math.sin(t)*Math.cos(e)*d,Math.sin(e)*d,Math.cos(t)*Math.cos(e)*d).add(l);sh[0]=0;sh[1]=a>1.05?-.07:-.1};
- const near=(i,p,l,sh)=>{const h=home[i],f=fwd[i],s=side[i],d=wide?10.6:15.5,t=az*.5+daz*.7+[-.5,-.24,.1,-.1,.24,.5][i];const dx=f.x*Math.cos(t)+s.x*Math.sin(t),dz=f.z*Math.cos(t)+s.z*Math.sin(t);l.set(h.x+f.x*.7+s.x*.25,1.72,h.z+f.z*.7+s.z*.25);p.set(l.x+dx*d,l.y+clamp(2.5+del*7,.5,8),l.z+dz*d);sh[0]=wide?-.2:0;sh[1]=wide?-.02:.245};
+ const near=(i,p,l,sh)=>{const h=home[i],f=fwd[i],s=side[i],k=h.s||1,d=(wide?10.6:15.5)*(k<1?.74:1),t=az*.5+daz*.7+[-.5,-.24,.1,-.1,.24,.5,-.32][i];const dx=f.x*Math.cos(t)+s.x*Math.sin(t),dz=f.z*Math.cos(t)+s.z*Math.sin(t);l.set(h.x+f.x*.7+s.x*.25,k<1?(wide?1.25:1.5):1.72,h.z+f.z*.7+s.z*.25);p.set(l.x+dx*d,l.y+clamp(2.5+del*7,.5,8),l.z+dz*d);sh[0]=wide?-.2:0;sh[1]=wide?-.02:.245};
  const T1=new T.Vector3(),T2=new T.Vector3(),SH=[0,0];
  const aim=dt=>{idle+=dt;if(!still)az=Math.sin(idle*.16)*.16;if(sel<0)over(T1,T2,SH);else near(sel,T1,T2,SH);if(drop>=0)return;if(tw<1){tw=Math.min(1,tw+dt/twd);const e=ease(tw);P.lerpVectors(P0,T1,e);P.y+=Math.sin(e*PI)*1.1;L.lerpVectors(L0,T2,e);sx=mix(sx0,SH[0],e);sy=mix(sy0,SH[1],e)}else{P.copy(T1);L.copy(T2);[sx,sy]=SH;out=0}
   if(out){const e=ease(tw);if(cam.fov!==30||1){cam.fov=mix(68,30,e);cam.aspect=W/H;cam.near=mix(.06,.5,e)}if(e>=1){cam.fov=30;cam.near=.5;out=0;host.classList.remove('drop')}}else if(cam.fov!==30){cam.fov=30;cam.near=.5}
@@ -163,16 +163,16 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const tags=names.map((n,i)=>{const b=document.createElement('button');b.className='tag off';b.textContent=n;b.onclick=()=>{if(!still){hpress(i);hlet(true)}choose(i)};host.append(b);return b});
  const talk=document.createElement('div');talk.className='ctalk';talk.setAttribute('aria-hidden','true');host.append(talk);let tT=0;const say=s=>{talk.textContent=s;talk.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>talk.classList.remove('on'),2300)};
  const talkStep=()=>{v.set(C.x,C.y+1.75,C.z).project(cam);const w=talk.offsetWidth/2+8;talk.style.transform=`translate(${clamp((v.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.max(44,(1-v.y)/2*H).toFixed(1)}px) translate(-50%,-100%)`};
- const TOP=[3.55,3.6,4.9,4.4,3.75,3.6],v=new T.Vector3();
+ const TOP=[3.55,3.6,4.9,4.4,3.75,3.6,2.75],v=new T.Vector3();
  // labels keep clear of the heading at the top
  const hdE=host.parentElement.querySelector('.ihead');let hdR=[0,0,0],hdN=0;const hdM=()=>{if(hdE&&hdN++%30===0){const a=host.getBoundingClientRect();let l=1e9,r=0,b=0;for(const c of hdE.children){const g=document.createRange();g.selectNodeContents(c);const q=g.getBoundingClientRect();l=Math.min(l,q.left-a.left);r=Math.max(r,q.right-a.left);b=Math.max(b,q.bottom-a.top)}hdR=[l,r,b]}},hdY=(x,b)=>x+b.offsetWidth/2>hdR[0]-6&&x-b.offsetWidth/2<hdR[1]+6?hdR[2]+b.offsetHeight+16:8;
  const tagStep=()=>(hdM(),tags).forEach((b,i)=>{const on=sel<0&&drop<0&&!out;b.classList.toggle('off',!on);if(!on)return;v.set(home[i].x,TOP[i],home[i].z).project(cam);const w=b.offsetWidth/2+8;const x=clamp((v.x+1)/2*W,w,W-w);b.style.transform=`translate(${x.toFixed(1)}px,${Math.max(hdY(x,b),(1-v.y)/2*H).toFixed(1)}px) translate(-50%,-100%)`});
  const choose=i=>{if(drop>=0){landed();C.act=null;C.then=null}fly(i);C.call=i;C.after=null;if(C.y>.5&&!C.hop){C.hop={x0:C.x,z0:C.z,x1:.45,z1:3.4,y0:C.y,y1:0,h:.5,d:.4,t:0};C.front=true;C.then=()=>come(i)}else if(C.hop){C.hop.y1=0;C.then=()=>{if(Math.hypot(C.x-1.3,C.z-3.95)<.5){C.x=.45;C.z=3.4;C.front=true}come(i)}}else come(i);onHouse(i)};
- const come=i=>go(...doors[i],()=>{onHouse(i,true);act('hello',1,()=>{C.wait=rnd(.3,1);if(C.call>=0)act(pick(['cheer','dance']),1)})});
+ const come=i=>visit(i,()=>{onHouse(i,true);act('hello',1,()=>{C.wait=rnd(.3,1);if(C.call>=0)act(pick(['cheer','dance']),1)})});
  const leave=()=>{fly(-1);C.call=-1;C.wait=.6};
- const ray=new T.Raycaster(),ndc=new T.Vector2(),hits=home.map((h,i)=>{const m=new T.Mesh(new T.CylinderGeometry(1.75,1.9,TOP[i]-.5,12),new T.MeshBasicMaterial());m.position.set(h.x,(TOP[i]-.5)/2,h.z);m.updateMatrixWorld();return m});
+ const ray=new T.Raycaster(),ndc=new T.Vector2(),hits=home.map((h,i)=>{const m=new T.Mesh(new T.CylinderGeometry(1.75*(h.s||1),1.9*(h.s||1),TOP[i]-.5,12),new T.MeshBasicMaterial());m.position.set(h.x,(TOP[i]-.5)/2,h.z);m.updateMatrixWorld();return m});
  const at=(x,y)=>{const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(ndc,cam);const cd=v.set(C.x,C.y+.8,C.z).project(cam),near=Math.hypot((cd.x-ndc.x)*W,(cd.y-ndc.y)*H)/2;if(near<Math.max(26,H*.8/ cam.position.distanceTo(cat.position)))return'cat';const h=ray.intersectObjects(hits)[0];return h?hits.indexOf(h.object):-1};
- const HP={i:-1,v:0,t:0,to:null};const hpress=i=>{HP.i=i;HP.t=1.05;HQ.uH.value.x=home[i].x;HQ.uH.value.y=home[i].z},hlet=tap=>{if(!HP.t)return;HP.t=0;if(tap)HQ.uH.value.z=Math.max(HQ.uH.value.z,1.1)},hstep=dt=>{const u=HQ.uH.value;HP.v+=((HP.t-u.z)*(HP.t?330:240)-HP.v*(HP.t?17:3.3))*dt;u.z+=HP.v*dt;if(!HP.t&&Math.abs(u.z)+Math.abs(HP.v)*.05<.004){u.z=0;HP.v=0}};
+ const HP={i:-1,v:0,t:0,to:null};const hpress=i=>{HP.i=i;HP.t=1.05;HQ.uR.value=home[i].s||1;HQ.uH.value.x=home[i].x;HQ.uH.value.y=home[i].z},hlet=tap=>{if(!HP.t)return;HP.t=0;if(tap)HQ.uH.value.z=Math.max(HQ.uH.value.z,1.1)},hstep=dt=>{const u=HQ.uH.value;HP.v+=((HP.t-u.z)*(HP.t?330:240)-HP.v*(HP.t?17:3.3))*dt;u.z+=HP.v*dt;if(!HP.t&&Math.abs(u.z)+Math.abs(HP.v)*.05<.004){u.z=0;HP.v=0}};
  let dr=null;canvas.addEventListener('pointerdown',e=>{if(drop<0){const h=at(e.clientX,e.clientY);if(typeof h==='number'&&h>=0)hpress(h)}if(drop>=0)drop=Math.max(drop,DROP-.45);dr={x:e.clientX,y:e.clientY,a:daz,e:del,m:0};try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
  canvas.addEventListener('pointermove',e=>{if(!dr){if(e.pointerType==='mouse'){const h=at(e.clientX,e.clientY);canvas.style.cursor=h===-1?'grab':'pointer';tags.forEach((b,i)=>b.classList.toggle('hot',i===h))}return}const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));if(dr.m>6){hlet(false);const k=sel<0?1:.35;daz=dr.a-dx/W*3.4*k;del=clamp(dr.e+dy/H*1.4*k,-.25,.5);if(sel>=0)daz=clamp(daz,-.7,.7)}});
  const tapFn=n=>{C.after=null;if(C.hop||C.way.length){C.sq=.3}else act(n);onSay(n)};let tn=0;
