@@ -26,7 +26,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
 
  // ---------- materials. The alpha of each vertex colour holds how much sun reaches it.
  const HQ={uH:{value:new T.Vector3(99,99,0)}},bend=s=>{Object.assign(s.uniforms,HQ);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uH;').replace('#include <begin_vertex>',`#include <begin_vertex>
-{vec3 q0=(modelMatrix*vec4(transformed,1.)).xyz;float hm=smoothstep(2.3,1.75,distance(q0.xz,uH.xy))*uH.z;if(abs(hm)>.001){mat3 m3=mat3(modelMatrix);vec3 dl=vec3((q0.x-uH.x)*hm*.20,-max(q0.y,0.)*hm*.36,(q0.z-uH.y)*hm*.20);transformed+=(dl*m3)/dot(m3[0],m3[0]);}}`)},soft=m=>{m.onBeforeCompile=bend;return m};
+{vec3 q0=(modelMatrix*vec4(transformed,1.)).xyz;float hm=smoothstep(2.3,1.75,distance(q0.xz,uH.xy))*uH.z;if(abs(hm)>.001){mat3 m3=mat3(modelMatrix);vec3 dl=vec3((q0.x-uH.x)*hm*.27,-max(q0.y,0.)*hm*.46,(q0.z-uH.y)*hm*.27);transformed+=(dl*m3)/dot(m3[0],m3[0]);}}`)},soft=m=>{m.onBeforeCompile=bend;return m};
  const lit=m=>{m.onBeforeCompile=s=>{bend(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    float sunV=vColor.a;reflectedLight.directDiffuse*=mix(.3,1.,sunV);reflectedLight.directSpecular*=sunV;`).replace('#include <opaque_fragment>',`float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=rim*vec3(1.,.72,.82)*.2;
    #include <opaque_fragment>`)};return m};
@@ -160,7 +160,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
   if(u>=DROP)landed();return true};
 
  // ---------- names over the houses, and pressing things
- const tags=names.map((n,i)=>{const b=document.createElement('button');b.className='tag off';b.textContent=n;b.onclick=()=>choose(i);host.append(b);return b});
+ const tags=names.map((n,i)=>{const b=document.createElement('button');b.className='tag off';b.textContent=n;b.onclick=()=>{if(!still){hpress(i);hlet(true)}choose(i)};host.append(b);return b});
  const talk=document.createElement('div');talk.className='ctalk';talk.setAttribute('aria-hidden','true');host.append(talk);let tT=0;const say=s=>{talk.textContent=s;talk.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>talk.classList.remove('on'),2300)};
  const talkStep=()=>{v.set(C.x,C.y+1.75,C.z).project(cam);const w=talk.offsetWidth/2+8;talk.style.transform=`translate(${clamp((v.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.max(44,(1-v.y)/2*H).toFixed(1)}px) translate(-50%,-100%)`};
  const TOP=[3.55,3.6,4.9,4.4,3.75,3.6],v=new T.Vector3();
@@ -172,7 +172,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const leave=()=>{fly(-1);C.call=-1;C.wait=.6};
  const ray=new T.Raycaster(),ndc=new T.Vector2(),hits=home.map((h,i)=>{const m=new T.Mesh(new T.CylinderGeometry(1.75,1.9,TOP[i]-.5,12),new T.MeshBasicMaterial());m.position.set(h.x,(TOP[i]-.5)/2,h.z);m.updateMatrixWorld();return m});
  const at=(x,y)=>{const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(ndc,cam);const cd=v.set(C.x,C.y+.8,C.z).project(cam),near=Math.hypot((cd.x-ndc.x)*W,(cd.y-ndc.y)*H)/2;if(near<Math.max(26,H*.8/ cam.position.distanceTo(cat.position)))return'cat';const h=ray.intersectObjects(hits)[0];return h?hits.indexOf(h.object):-1};
- const HP={i:-1,v:0,t:0,to:null};const hpress=i=>{HP.i=i;HP.t=.95;HQ.uH.value.x=home[i].x;HQ.uH.value.y=home[i].z},hlet=tap=>{if(!HP.t)return;HP.t=0;if(tap)HQ.uH.value.z=Math.max(HQ.uH.value.z,.7)},hstep=dt=>{const u=HQ.uH.value;HP.v+=((HP.t-u.z)*330-HP.v*(HP.t?17:6.5))*dt;u.z+=HP.v*dt;if(!HP.t&&Math.abs(u.z)+Math.abs(HP.v)*.05<.004){u.z=0;HP.v=0}};
+ const HP={i:-1,v:0,t:0,to:null};const hpress=i=>{HP.i=i;HP.t=1.05;HQ.uH.value.x=home[i].x;HQ.uH.value.y=home[i].z},hlet=tap=>{if(!HP.t)return;HP.t=0;if(tap)HQ.uH.value.z=Math.max(HQ.uH.value.z,1.1)},hstep=dt=>{const u=HQ.uH.value;HP.v+=((HP.t-u.z)*(HP.t?330:240)-HP.v*(HP.t?17:3.3))*dt;u.z+=HP.v*dt;if(!HP.t&&Math.abs(u.z)+Math.abs(HP.v)*.05<.004){u.z=0;HP.v=0}};
  let dr=null;canvas.addEventListener('pointerdown',e=>{if(drop<0){const h=at(e.clientX,e.clientY);if(typeof h==='number'&&h>=0)hpress(h)}if(drop>=0)drop=Math.max(drop,DROP-.45);dr={x:e.clientX,y:e.clientY,a:daz,e:del,m:0};try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
  canvas.addEventListener('pointermove',e=>{if(!dr){if(e.pointerType==='mouse'){const h=at(e.clientX,e.clientY);canvas.style.cursor=h===-1?'grab':'pointer';tags.forEach((b,i)=>b.classList.toggle('hot',i===h))}return}const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));if(dr.m>6){hlet(false);const k=sel<0?1:.35;daz=dr.a-dx/W*3.4*k;del=clamp(dr.e+dy/H*1.4*k,-.25,.5);if(sel>=0)daz=clamp(daz,-.7,.7)}});
  const tapFn=n=>{C.after=null;if(C.hop||C.way.length){C.sq=.3}else act(n);onSay(n)};let tn=0;
