@@ -11,7 +11,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  const raws=text.map(s=>atob(s)),bin=new ArrayBuffer(raws.reduce((a,s)=>a+s.length,0));{const u=new Uint8Array(bin);let o=0;for(const s of raws)for(let i=0;i<s.length;i++)u[o++]=s.charCodeAt(i)}
  const four=(A,o,n)=>{const a=new A(bin,o,n*3),b=new A(n*4);for(let i=0;i<n;i++){b[i*4]=a[i*3];b[i*4+1]=a[i*3+1];b[i*4+2]=a[i*3+2]}return b};
  const canvas=document.createElement('canvas');host.prepend(canvas);
- const gl=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.03;
+ const gl=new T.WebGLRenderer({canvas,antialias:true});gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.03;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,190),world=new T.Group();scene.add(world);
  const loadTex=async(n,srgb=true)=>{const t=await new T.TextureLoader().loadAsync(n);if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
 
@@ -142,7 +142,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
 
  // ---------- camera
  let W=1,H=1,wide=true,sel=-1,az=0,daz=0,del=0,idle=0,q=1;const P=V3(0,0,0),L=V3(0,0,0),P0=V3(0,0,0),L0=V3(0,0,0);let sx=0,sy=0,sx0=0,sy0=0,tw=1,twd=1.5,fv0=30,fv=30;
- const size=()=>{W=host.clientWidth||1;H=host.clientHeight||1;wide=W/H>1.05;gl.setPixelRatio(min(devicePixelRatio||1,W<700?1.75:1.6)*q);gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()};
+ const size=()=>{W=host.clientWidth||1;H=host.clientHeight||1;wide=W/H>1.05;gl.setPixelRatio(Math.min(devicePixelRatio||1,W<700?1.75:1.5,Math.max(.8,Math.sqrt(2.4e6/(W*H))))*q);gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()};
  const over=(p,l,s)=>{const a=W/H,e=clamp((a>1.05?.40:.60)+del,.12,1.25),half=a>1.3?9.6:a>1.05?8.7:6.7,d=max(half/Math.tan(15*PI/180)/a,a>1.05?25:24),t=daz+az;l.set(0,a>1.05?1.0:.3,.2);p.set(sin(t)*cos(e)*d,sin(e)*d,cos(t)*cos(e)*d).add(l);s[0]=0;s[1]=a>1.05?-.05:-.08};
  const near=(i,p,l,s)=>{const h=home[i],f=fwd[i],r=side[i],d=wide?10.8:15.5,t=az*.5+daz*.7+(wide?[-.2,.34,.05,.3]:[-.2,.34,.17,.3])[i],dx=f.x*cos(t)+r.x*sin(t),dz=f.z*cos(t)+r.z*sin(t);l.set(h.x+f.x*.7+r.x*.2,1.8,h.z+f.z*.7+r.z*.2);p.set(l.x+dx*d,l.y+clamp((!wide&&i===2?5.2:1.9)+del*7,.3,8),l.z+dz*d);s[0]=wide?-.2:0;s[1]=wide?-.02:.245};
  const T1=V3(0,0,0),T2=V3(0,0,0),SH=[0,0];
@@ -203,5 +203,5 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
   world.visible=U.uA.value<.5;uF.value=intro>=0?1:1-smooth(12.5,15.5,cam.position.y);surf.visible=uF.value>.01;dome.position.copy(cam.position);
   gl.setRenderTarget(crt);gl.render(cq,cqc);gl.setRenderTarget(null);gl.render(scene,cam);tagStep();talkStep()};
  size();over(P,L,SH);[sx,sy]=SH;try{await Promise.race([gl.compileAsync(scene,cam),new Promise(r=>setTimeout(r,3000))])}catch(_){};onReady&&onReady();
- return{step,choose,leave,say,get sel(){return sel},get intro(){return intro},set still(s){still=s},cat:C,cam,PLAY,debug:{gl,scene,U,world,dome,surf,shafts,body,parts,sim(dt,t){U.uT.value=t;tT0=t;TT(t,tb.position);catStep(dt,t)}}};
+ return{step,nap(){W=0;gl.setPixelRatio(1);gl.setSize(2,2,false)},choose,leave,say,get sel(){return sel},get intro(){return intro},set still(s){still=s},cat:C,cam,PLAY,debug:{gl,scene,U,world,dome,surf,shafts,body,parts,sim(dt,t){U.uT.value=t;tT0=t;TT(t,tb.position);catStep(dt,t)}}};
 }

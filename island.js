@@ -13,7 +13,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
  // four numbers per point is what graphics cards like
  const four=(A,o,n)=>{const a=new A(bin,o,n*3),b=new A(n*4);for(let i=0;i<n;i++){b[i*4]=a[i*3];b[i*4+1]=a[i*3+1];b[i*4+2]=a[i*3+2]}return b};
  const canvas=document.createElement('canvas');host.prepend(canvas);
- const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});const seal=sealer(gl);
+ const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true});const seal=sealer(gl);
  gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12;gl.setClearColor(0,0);
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.5,160),world=new T.Group();scene.add(world);
 
@@ -123,7 +123,7 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
 
  // ---------- camera
  let W=1,H=1,wide=true,sel=-1,az=0,el=0,daz=0,del=0,idle=0,dirty=true;const P=new T.Vector3(),L=new T.Vector3(),P0=new T.Vector3(),L0=new T.Vector3();let sx=0,sy=0,sx0=0,sy0=0,tw=1,twd=1.5;
- const size=()=>{W=host.clientWidth||1;H=host.clientHeight||1;wide=W/H>1.05;gl.setPixelRatio(Math.min(devicePixelRatio||1,W<700?1.75:1.6)*q);gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true};
+ const size=()=>{W=host.clientWidth||1;H=host.clientHeight||1;wide=W/H>1.05;gl.setPixelRatio(Math.min(devicePixelRatio||1,W<700?1.75:1.5,Math.max(.8,Math.sqrt(2.4e6/(W*H))))*q);gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true};
  const over=(p,l,sh)=>{const a=W/H,e=clamp((a>1.05?.47:.66)+del,.2,1.25),half=a>1.3?9.7:a>1.05?8.7:6.7,d=Math.max(half/Math.tan(15*PI/180)/a,a>1.05?25.5:24),t=daz+az;l.set(0,a>1.05?.25:-.4,.2);p.set(Math.sin(t)*Math.cos(e)*d,Math.sin(e)*d,Math.cos(t)*Math.cos(e)*d).add(l);sh[0]=0;sh[1]=a>1.05?-.07:-.1};
  const near=(i,p,l,sh)=>{const h=home[i],f=fwd[i],s=side[i],d=wide?10.6:15.5,t=az*.5+daz*.7+[-.5,-.24,.1,-.1,.24,.5][i];const dx=f.x*Math.cos(t)+s.x*Math.sin(t),dz=f.z*Math.cos(t)+s.z*Math.sin(t);l.set(h.x+f.x*.7+s.x*.25,1.72,h.z+f.z*.7+s.z*.25);p.set(l.x+dx*d,l.y+clamp(2.5+del*7,.5,8),l.z+dz*d);sh[0]=wide?-.2:0;sh[1]=wide?-.02:.245};
  const T1=new T.Vector3(),T2=new T.Vector3(),SH=[0,0];
@@ -197,5 +197,5 @@ export async function mount({host,names,clips,cell,onHouse,onSay,onReady,still})
   puffs.forEach(s=>{if(!s.visible)return;const u=s.userData;u.l-=dt*2.4;if(u.l<=0){s.visible=false;return}s.position.x+=u.vx*dt;s.position.z+=u.vz*dt;s.position.y+=dt*.25;const k=.2+(1-u.l)*.45;s.scale.set(k,k,1);s.material.opacity=u.l*.75});
   world.position.y=still||drop>=0?0:Math.sin(t*.55)*.08;gl.render(scene,cam);seal();tagStep();talkStep()};
  size();over(P,L,SH);[sx,sy]=SH;try{await Promise.race([gl.compileAsync(scene,cam),new Promise(r=>setTimeout(r,3000))])}catch(_){};onReady&&onReady();
- return{step,choose,leave,say,get sel(){return sel},set still(v){still=v},cat:C,cam,debug:{gl,scene,world,clouds,isl,balloon,spM,sh}};
+ return{step,nap(){W=0;gl.setPixelRatio(1);gl.setSize(2,2,false)},choose,leave,say,get sel(){return sel},set still(v){still=v},cat:C,cam,debug:{gl,scene,world,clouds,isl,balloon,spM,sh}};
 }
